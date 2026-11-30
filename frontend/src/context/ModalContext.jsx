@@ -20,6 +20,7 @@ export const ModalProvider = ({ children }) => {
     type: 'info', // 'info' | 'success' | 'warning' | 'error'
     title: '',
     message: '',
+    badgeText: '',
     confirmText: 'OK',
     cancelText: 'Cancel',
     isConfirm: false,
@@ -44,6 +45,7 @@ export const ModalProvider = ({ children }) => {
         type: options.type || 'info',
         title: options.title || (options.type === 'error' ? 'Error' : options.type === 'success' ? 'Success' : 'Notice'),
         message: options.message || '',
+        badgeText: options.badgeText || (options.isConfirm ? 'CONFIRM' : ''),
         confirmText: options.confirmText || (options.isConfirm ? 'Confirm' : 'OK'),
         cancelText: options.cancelText || 'Cancel',
         isConfirm: !!options.isConfirm,
@@ -157,6 +159,7 @@ export const ModalProvider = ({ children }) => {
         type={modalState.type}
         title={modalState.title}
         message={modalState.message}
+        badgeText={modalState.badgeText}
         confirmText={modalState.confirmText}
         cancelText={modalState.cancelText}
         isConfirm={modalState.isConfirm}

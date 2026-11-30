@@ -18,6 +18,7 @@ const GlobalModal = ({
   type = 'info', // 'info' | 'success' | 'warning' | 'error'
   title,
   message,
+  badgeText: customBadgeText,
   confirmText = 'OK',
   cancelText = 'Cancel',
   isConfirm = false,
@@ -65,14 +66,14 @@ const GlobalModal = ({
       icon: AlertOctagon,
       iconBg: 'bg-rose-50 text-rose-600 border-rose-200',
       badgeBg: 'bg-rose-50 text-rose-700 border-rose-200',
-      badgeText: 'ERROR',
+      badgeText: isConfirm ? 'CONFIRM' : 'ERROR',
       btnBg: 'bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white shadow-rose-600/25',
     },
     warning: {
       icon: AlertTriangle,
       iconBg: 'bg-amber-50 text-amber-600 border-amber-200',
       badgeBg: 'bg-amber-50 text-amber-700 border-amber-200',
-      badgeText: 'WARNING',
+      badgeText: isConfirm ? 'CONFIRM' : 'WARNING',
       btnBg: isDestructive 
         ? 'bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white shadow-rose-600/25' 
         : 'bg-amber-600 hover:bg-amber-700 active:bg-amber-800 text-white shadow-amber-600/25',
@@ -93,6 +94,7 @@ const GlobalModal = ({
   };
 
   const IconComponent = config.icon;
+  const displayBadgeText = customBadgeText || config.badgeText;
 
   // Split lines for multi-line formatting
   const formattedLines = typeof message === 'string' ? message.split('\n') : [message];
@@ -127,7 +129,7 @@ const GlobalModal = ({
             </div>
             <div>
               <span className={`inline-block px-2 py-0.5 rounded-md text-[10px] font-extrabold tracking-wider border font-mono mb-1 ${config.badgeBg}`}>
-                {config.badgeText}
+                {displayBadgeText}
               </span>
               <h3 className="text-lg font-extrabold text-slate-900 tracking-tight leading-snug">
                 {title}
