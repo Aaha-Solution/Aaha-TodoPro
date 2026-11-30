@@ -44,6 +44,7 @@ import { useModal } from '../../context/ModalContext';
 import { formatDateDDMMYYYY } from '../../utils/dateUtils';
 import { formatIhlrShiftDisplay, getIhlrShiftDetails, IHLR_RECEIVED_FROM_OPTIONS } from '../../utils/constants';
 import { useAuth } from '../../hooks/useAuth';
+import { useScrollLock } from '../../hooks/useScrollLock';
 import { ihlrService } from '../../services/ihlrService';
 
 /**
@@ -54,6 +55,7 @@ import { ihlrService } from '../../services/ihlrService';
  *   2. Closer Details (Production 5-Why, containment actions, closer evidence, target date, remarks, sign-off)
  */
 const IhlrRequestDetailsModal = ({ isOpen, request, onClose, onEditMode, initialEditMode = false, onUpdated }) => {
+  useScrollLock(Boolean(isOpen && request));
   const { error: modalError, success: modalSuccess } = useModal();
   const { user } = useAuth();
 
@@ -1337,7 +1339,7 @@ const IhlrRequestDetailsModal = ({ isOpen, request, onClose, onEditMode, initial
   return createPortal(
     <>
       <div
-        className="fixed inset-0 !m-0 !mt-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-2 sm:p-5 animate-in fade-in duration-150 overflow-y-auto"
+        className="fixed inset-0 !m-0 !mt-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-2 sm:p-5 animate-in fade-in duration-150 overflow-y-auto overscroll-contain"
         style={{ zIndex: 99990 }}
         onClick={() => {
           if (!isEditMode) {
