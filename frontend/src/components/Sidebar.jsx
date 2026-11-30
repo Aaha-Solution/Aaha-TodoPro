@@ -1,5 +1,5 @@
 import React from 'react';
-import { NavLink, useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
   Plus,
@@ -166,23 +166,22 @@ const Sidebar = ({ isOpen, closeSidebar }) => {
           <nav className="space-y-1.5 flex-1">
             {navItems.map((item) => {
               const Icon = item.icon;
+              const active = isItemActive(item);
               return (
-                <NavLink
+                <button
+                  type="button"
                   key={item.path}
-                  to={item.path}
                   onClick={() => {
+                    navigate(item.path);
                     if (window.innerWidth < 1024) closeSidebar();
                   }}
-                  className={({ isActive: navLinkIsActive }) => {
-                    const active = navLinkIsActive || isItemActive(item);
-                    return `flex items-center gap-3 px-4 py-3 rounded-2xl text-xs font-semibold transition-all duration-150 ${
-                      active
-                        ? isIhlr
-                          ? 'bg-amber-600 text-white shadow-lg shadow-amber-600/30'
-                          : 'bg-[#2563eb] text-white shadow-lg shadow-blue-600/30'
-                        : 'text-slate-400 hover:bg-[#131b2e] hover:text-white'
-                    }`;
-                  }}
+                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-xs font-semibold transition-all duration-150 cursor-pointer ${
+                    active
+                      ? isIhlr
+                        ? 'bg-amber-600 text-white shadow-lg shadow-amber-600/30'
+                        : 'bg-[#2563eb] text-white shadow-lg shadow-blue-600/30'
+                      : 'text-slate-400 hover:bg-[#131b2e] hover:text-white'
+                  }`}
                 >
                   <Icon className="w-4 h-4 stroke-[2]" />
                   <span className="flex-1 text-left">{item.name}</span>
@@ -194,7 +193,7 @@ const Sidebar = ({ isOpen, closeSidebar }) => {
                       </span>
                     </span>
                   )}
-                </NavLink>
+                </button>
               );
             })}
           </nav>
