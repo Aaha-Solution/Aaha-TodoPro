@@ -366,8 +366,8 @@ export const exportProcessAuditToExcel = async ({
   );
 
   // Calculate dynamic section column boundaries:
-  // 1. Requestor: 15 fixed columns + maxDefectCount dynamic evidence columns + 1 fixed column (LOGGED AT)
-  const requestorEndCol = 16 + maxDefectCount;
+  // 1. Requestor: 14 fixed columns + maxDefectCount dynamic evidence columns + 1 fixed column (LOGGED AT)
+  const requestorEndCol = 15 + maxDefectCount;
 
   // 2. Closer: 9 fixed columns (WHY 1..5, OVERALL ROOT CAUSE, TEMP ACTION, TEMP TARGET DATE, TEMP CLOSED BY)
   //            + maxTempCount (TEMPORARY EVIDENCE 1..N)
@@ -387,7 +387,7 @@ export const exportProcessAuditToExcel = async ({
 
   // Dynamic column widths configuration matching IHLR exactly
   const colWidths = [
-    // 1-15: REQUESTOR (Audit Observation & Parameters)
+    // 1-14: REQUESTOR (Audit Observation & Parameters)
     8,  // 1: SL NO
     14, // 2: AUDIT REQ NO
     14, // 3: ESCALATION DATE
@@ -397,12 +397,11 @@ export const exportProcessAuditToExcel = async ({
     20, // 7: PROCESS / OPERATION
     14, // 8: ISSUE TYPE
     12, // 9: PRIORITY
-    18, // 10: ASSIGNED DEPT
-    20, // 11: ASSIGNED EXECUTOR
-    18, // 12: LOGGED BY AUDITOR
-    22, // 13: AUDITOR EMAIL
-    32, // 14: AUDIT OBSERVATION
-    24, // 15: ADDITIONAL COMMENTS
+    20, // 10: RESP
+    18, // 11: LOGGED BY AUDITOR
+    22, // 12: AUDITOR EMAIL
+    32, // 13: AUDIT OBSERVATION
+    24, // 14: ADDITIONAL COMMENTS
     // Dynamic Observation Evidence columns
     ...Array(maxDefectCount).fill(22),
     // Fixed Trailing Requestor column
@@ -485,10 +484,10 @@ export const exportProcessAuditToExcel = async ({
   // ROW 2: SUB-COLUMN HEADERS (Grouped strictly by Super Headings)
   // ==============================================================
   const subHeaders = [
-    // 1-15 Requestor (Strictly in CreateRequest form order!)
+    // 1-14 Requestor (Strictly in CreateRequest form order!)
     'SL NO', 'AUDIT REQ NO', 'ESCALATION DATE', 'SHIFT', 'PRODUCT',
     'MODEL', 'PROCESS / OPERATION', 'ISSUE TYPE', 'PRIORITY',
-    'ASSIGNED DEPT', 'ASSIGNED EXECUTOR', 'LOGGED BY AUDITOR', 'AUDITOR EMAIL',
+    'RESP', 'LOGGED BY AUDITOR', 'AUDITOR EMAIL',
     'AUDIT OBSERVATION', 'ADDITIONAL COMMENTS',
     // Dynamic Defect Evidence columns (AUDIT EVIDENCE 1, AUDIT EVIDENCE 2, ...)
     ...defectEvidenceHeaders,
@@ -548,8 +547,8 @@ export const exportProcessAuditToExcel = async ({
   };
 
   // Calculate 1-indexed column locations
-  const defectColStart = 16;
-  const createdAtCol = 16 + maxDefectCount;
+  const defectColStart = 15;
+  const createdAtCol = 15 + maxDefectCount;
 
   const whysStartCol = createdAtCol + 1;
   const overallRootCauseCol = whysStartCol + 5;
@@ -616,7 +615,7 @@ export const exportProcessAuditToExcel = async ({
     const permClosedBy = r.permanent_closed_by || r.closer_updated_by || r.closed_by || '—';
 
     const rowData = [
-      // 1-15 Requestor (Strictly in form order!)
+      // 1-14 Requestor (Strictly in form order!)
       idx + 1,
       reqNo,
       escDate,
@@ -626,7 +625,6 @@ export const exportProcessAuditToExcel = async ({
       r.process_operation || r.line || '—',
       r.issue_type || '—',
       r.priority || '—',
-      r.department || '—',
       r.executor || '—',
       r.created_by || 'Quality Auditor',
       resolveAuditorEmail(r),
@@ -1328,7 +1326,7 @@ export const exportProcessAuditToPdf = async ({
       'PRODUCT / MODEL',
       'PROCESS / OPERATION',
       'AUDIT OBSERVATION',
-      'ASSIGNED DEPT / EXECUTOR',
+      'RESP',
       'AUDIT EVIDENCE',
       'OCCURRENCE CAUSE (5-WHY)',
       'ACTIONS TAKEN (TEMP / PERM)',
@@ -1353,8 +1351,7 @@ export const exportProcessAuditToPdf = async ({
     const closerEvFiles = [...tempEvFiles, ...permEvFiles];
     const closerEvStr = closerEvFiles.length > 0 ? closerEvFiles.map(a => a.name).join(', ') : '—';
 
-    let deptExecutorStr = r.department || '—';
-    if (r.executor) deptExecutorStr += `\n(${r.executor})`;
+    const respStr = r.executor || '—';
 
     const whyList = parseWhyList(r.prod_why_why || r.why_why);
     const occCause = whyList[0] || r.root_cause || '—';
@@ -1395,7 +1392,7 @@ export const exportProcessAuditToPdf = async ({
       `${r.product || '—'}\n${r.model || r.stage || '—'}`,
       r.process_operation || r.line || '—',
       r.issue_observation || r.problem || '—',
-      deptExecutorStr,
+      respStr,
       fileCellText,
       occCause,
       actionStr,
