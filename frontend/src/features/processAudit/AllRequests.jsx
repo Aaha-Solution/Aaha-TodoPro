@@ -1056,7 +1056,7 @@ const AllRequests = () => {
                 <th className="py-3 px-3 whitespace-nowrap">DATE / SHIFT</th>
                 <th className="py-3 px-3 whitespace-nowrap">Created BY</th>
                 <th className="py-3 px-2 text-center w-12">EVIDENCE</th>
-                <th className="py-3 px-3 whitespace-nowrap text-center">RESP / EXECUTOR</th>
+                <th className="py-3 px-3 whitespace-nowrap text-center">RESP</th>
 
                 {/* Closer Columns (2) */}
                 <th className="py-3 px-4 min-w-[160px]">Why Analysis of w1</th>
