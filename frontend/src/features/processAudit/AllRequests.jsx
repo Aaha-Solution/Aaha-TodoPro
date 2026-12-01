@@ -18,7 +18,6 @@ import {
   ChevronRight,
   Clock,
   Calendar,
-  Building2,
   RefreshCw,
   ShieldAlert
 } from 'lucide-react';
@@ -1098,7 +1097,6 @@ const AllRequests = () => {
                   const stageStr = r.model || r.stage || '—';
                   const lineStr = r.process_operation || r.line || '—';
                   const auditorStr = r.created_by || r.creator || '—';
-                  const deptStr = r.department || '—';
                   const executorStr = r.executor || 'Assigned Lead';
                   const why1Str = (() => {
                     const rawWhy = r.prod_why_why || r.why_why;
@@ -1181,11 +1179,7 @@ const AllRequests = () => {
 
                       {/* Resp / Executor */}
                       <td className="py-3.5 px-3 text-center whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold font-mono bg-blue-50 text-blue-700 border border-blue-200 mb-0.5">
-                          <Building2 className="w-3 h-3 text-blue-600" />
-                          <span>{deptStr}</span>
-                        </div>
-                        <div className="text-[10px] font-bold text-slate-700 truncate max-w-[120px]" title={executorStr}>
+                        <div className="text-xs font-semibold text-slate-700 truncate max-w-[140px] mx-auto" title={executorStr}>
                           {executorStr}
                         </div>
                         {(() => {
