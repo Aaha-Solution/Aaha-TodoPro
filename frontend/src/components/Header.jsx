@@ -9,10 +9,17 @@ const Header = ({ toggleSidebar }) => {
   const location = useLocation();
   const { user } = useAuth();
   const isIhlr = location.pathname.startsWith('/ihlr');
+  const isTryOut = location.pathname.startsWith('/tryout-status');
 
   // Match exact screenshot subtitles
-  let pageTitle = isIhlr ? 'IHLR Analytics & Overview' : 'Creator Dashboard';
-  if (location.pathname.includes('/create-request')) {
+  let pageTitle = isTryOut
+    ? 'Try Out Status Overview'
+    : (isIhlr ? 'IHLR Analytics & Overview' : 'Creator Dashboard');
+  if (location.pathname.includes('/create-tryout')) {
+    pageTitle = 'Create Tryout';
+  } else if (location.pathname.includes('/all-tryouts')) {
+    pageTitle = 'All Tryouts';
+  } else if (location.pathname.includes('/create-request')) {
     pageTitle = isIhlr ? 'Create IHLR Analysis Request' : 'Create Production Request';
   } else if (location.pathname.includes('/my-requests') || location.pathname.includes('/all-requests')) {
     pageTitle = isIhlr ? 'IHLR Request Tracking' : 'Request Tracking';

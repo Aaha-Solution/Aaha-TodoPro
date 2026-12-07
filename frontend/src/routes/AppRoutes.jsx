@@ -29,6 +29,11 @@ import IhlrApprovals from '../features/ihlr/Approvals';
 import IhlrNotifications from '../features/ihlr/Notifications';
 import IhlrProfile from '../features/ihlr/Profile';
 
+// Try Out Status Feature
+import TryoutDashboard from '../features/tryout/Dashboard';
+import CreateTryout from '../features/tryout/CreateTryout';
+import AllTryouts from '../features/tryout/AllTryouts';
+
 // Route Guards
 import ProtectedRoute from './ProtectedRoute';
 
@@ -87,6 +92,17 @@ const AppRoutes = () => {
           <Route path="approvals" element={<IhlrApprovals />} />
           <Route path="notifications" element={<IhlrNotifications />} />
           <Route path="profile" element={<IhlrProfile />} />
+          <Route path="users" element={<UserManagement />} />
+        </Route>
+
+        {/* Try Out Status Module Workspace */}
+        <Route path="/tryout-status" element={<DashboardLayout />}>
+          <Route index element={<Navigate to="dashboard" replace />} />
+          <Route path="dashboard" element={<TryoutDashboard />} />
+          <Route path="create-tryout" element={<CreateTryout />} />
+          <Route path="create-request" element={<Navigate to="/tryout-status/create-tryout" replace />} />
+          <Route path="all-tryouts" element={<AllTryouts />} />
+          <Route path="all-requests" element={<Navigate to="/tryout-status/all-tryouts" replace />} />
           <Route path="users" element={<UserManagement />} />
         </Route>
       </Route>

@@ -31,6 +31,7 @@ const Sidebar = ({ isOpen, closeSidebar }) => {
   })() || '').trim().toUpperCase();
 
   const isIhlr = location.pathname.startsWith('/ihlr');
+  const isTryOut = location.pathname.startsWith('/tryout-status');
   const isQad = userDept === 'QAD';
   const isAdmin = user?.role?.toUpperCase() === 'ADMIN' || isQad;
   const isProduction = userDept === 'PRODUCTION';
@@ -53,24 +54,31 @@ const Sidebar = ({ isOpen, closeSidebar }) => {
   };
 
   const isUserRole = user?.role?.toUpperCase() === 'USER' || (!isAdmin);
-  const prefix = isIhlr ? '/ihlr' : '/process-audit';
+  const prefix = isTryOut ? '/tryout-status' : (isIhlr ? '/ihlr' : '/process-audit');
 
-  const navItems = isUserRole
+  const navItems = isTryOut
     ? [
         { name: 'Dashboard', path: `${prefix}/dashboard`, icon: LayoutDashboard },
-        { name: 'My Action', path: `${prefix}/approvals`, icon: ClipboardCheck },
-        { name: 'My Notifications', path: `${prefix}/notifications`, icon: Bell },
-        { name: isIhlr ? 'All Requests' : 'Total NC', path: `${prefix}/all-requests`, icon: Layers },
-        ...(canCreate ? [{ name: isIhlr ? 'Create Request' : 'Raise NC', path: `${prefix}/create-request`, icon: Plus, isAction: true }] : []),
-      ]
-    : [
-        { name: 'Dashboard', path: `${prefix}/dashboard`, icon: LayoutDashboard },
-        ...(canCreate ? [{ name: isIhlr ? 'Create Request' : 'Raise NC', path: `${prefix}/create-request`, icon: Plus, isAction: true }] : []),
-        { name: isIhlr ? 'All Requests' : 'Total NC', path: `${prefix}/all-requests`, icon: Layers },
-        { name: 'My Action', path: `${prefix}/approvals`, icon: ClipboardCheck },
+        { name: 'Create Tryout', path: `${prefix}/create-tryout`, icon: Plus, isAction: true },
+        { name: 'All Tryouts', path: `${prefix}/all-tryouts`, icon: Layers },
         ...(isAdmin ? [{ name: 'User Management', path: `${prefix}/users`, icon: Users }] : []),
-        { name: 'My Notifications', path: `${prefix}/notifications`, icon: Bell },
-      ];
+      ]
+    : isUserRole
+      ? [
+          { name: 'Dashboard', path: `${prefix}/dashboard`, icon: LayoutDashboard },
+          { name: 'My Action', path: `${prefix}/approvals`, icon: ClipboardCheck },
+          { name: 'My Notifications', path: `${prefix}/notifications`, icon: Bell },
+          { name: isIhlr ? 'All Requests' : 'Total NC', path: `${prefix}/all-requests`, icon: Layers },
+          ...(canCreate ? [{ name: isIhlr ? 'Create Request' : 'Raise NC', path: `${prefix}/create-request`, icon: Plus, isAction: true }] : []),
+        ]
+      : [
+          { name: 'Dashboard', path: `${prefix}/dashboard`, icon: LayoutDashboard },
+          ...(canCreate ? [{ name: isIhlr ? 'Create Request' : 'Raise NC', path: `${prefix}/create-request`, icon: Plus, isAction: true }] : []),
+          { name: isIhlr ? 'All Requests' : 'Total NC', path: `${prefix}/all-requests`, icon: Layers },
+          { name: 'My Action', path: `${prefix}/approvals`, icon: ClipboardCheck },
+          ...(isAdmin ? [{ name: 'User Management', path: `${prefix}/users`, icon: Users }] : []),
+          { name: 'My Notifications', path: `${prefix}/notifications`, icon: Bell },
+        ];
 
   const isItemActive = (item) => {
     const cur = location.pathname.toLowerCase().replace(/\/+$/, '');
@@ -79,48 +87,45 @@ const Sidebar = ({ isOpen, closeSidebar }) => {
     // Exact match
     if (cur === target) return true;
 
+    const getModulePrefix = (p) => {
+      if (p.startsWith('/tryout-status')) return '/tryout-status';
+      if (p.startsWith('/ihlr')) return '/ihlr';
+      return '/process-audit';
+    };
+    const sameModule = getModulePrefix(cur) === getModulePrefix(target);
+    if (!sameModule) return false;
+
     // Both /all-requests and /my-requests map to "All Requests"
-    const isTargetRequests = target.endsWith('/all-requests') || target.endsWith('/my-requests');
-    const isCurRequests = cur.endsWith('/all-requests') || cur.endsWith('/my-requests');
-    if (isTargetRequests && isCurRequests) {
-      const isTargetIhlr = target.startsWith('/ihlr');
-      const isCurIhlr = cur.startsWith('/ihlr');
-      if (isTargetIhlr === isCurIhlr) return true;
-    }
+    const isTargetRequests = target.endsWith('/all-requests') || target.endsWith('/my-requests') || target.endsWith('/all-tryouts');
+    const isCurRequests = cur.endsWith('/all-requests') || cur.endsWith('/my-requests') || cur.endsWith('/all-tryouts');
+    if (isTargetRequests && isCurRequests) return true;
 
     // Approvals: handle subpaths or exact
     if (target.endsWith('/approvals') && (cur.endsWith('/approvals') || cur.includes('/approvals/'))) {
-      const isTargetIhlr = target.startsWith('/ihlr');
-      const isCurIhlr = cur.startsWith('/ihlr');
-      if (isTargetIhlr === isCurIhlr) return true;
+      return true;
     }
 
     // Users: handle subpaths
     if (target.endsWith('/users') && (cur.endsWith('/users') || cur.includes('/users/'))) {
-      const isTargetIhlr = target.startsWith('/ihlr');
-      const isCurIhlr = cur.startsWith('/ihlr');
-      if (isTargetIhlr === isCurIhlr) return true;
+      return true;
     }
 
     // Dashboard
     if (target.endsWith('/dashboard') && cur.endsWith('/dashboard')) {
-      const isTargetIhlr = target.startsWith('/ihlr');
-      const isCurIhlr = cur.startsWith('/ihlr');
-      if (isTargetIhlr === isCurIhlr) return true;
+      return true;
     }
 
-    // Create Request
-    if (target.endsWith('/create-request') && cur.endsWith('/create-request')) {
-      const isTargetIhlr = target.startsWith('/ihlr');
-      const isCurIhlr = cur.startsWith('/ihlr');
-      if (isTargetIhlr === isCurIhlr) return true;
+    // Create Request / Create Tryout
+    if (
+      (target.endsWith('/create-request') || target.endsWith('/create-tryout')) &&
+      (cur.endsWith('/create-request') || cur.endsWith('/create-tryout'))
+    ) {
+      return true;
     }
 
     // Notifications
     if (target.endsWith('/notifications') && cur.endsWith('/notifications')) {
-      const isTargetIhlr = target.startsWith('/ihlr');
-      const isCurIhlr = cur.startsWith('/ihlr');
-      if (isTargetIhlr === isCurIhlr) return true;
+      return true;
     }
 
     return false;
@@ -177,9 +182,11 @@ const Sidebar = ({ isOpen, closeSidebar }) => {
                   }}
                   className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-xs font-semibold transition-all duration-150 cursor-pointer ${
                     active
-                      ? isIhlr
-                        ? 'bg-amber-600 text-white shadow-lg shadow-amber-600/30'
-                        : 'bg-[#2563eb] text-white shadow-lg shadow-blue-600/30'
+                      ? isTryOut
+                        ? 'bg-purple-600 text-white shadow-lg shadow-purple-600/30'
+                        : isIhlr
+                          ? 'bg-amber-600 text-white shadow-lg shadow-amber-600/30'
+                          : 'bg-[#2563eb] text-white shadow-lg shadow-blue-600/30'
                       : 'text-slate-400 hover:bg-[#131b2e] hover:text-white'
                   }`}
                 >

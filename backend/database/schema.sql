@@ -313,6 +313,43 @@ CREATE TABLE email_logs (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ==============================================================================
+-- 11. TRYOUT STATUS (TOOL & DIE / PROCESS TRYOUT LOGS)
+-- ==============================================================================
+CREATE TABLE tryout_trials (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  tryout_no VARCHAR(50) NOT NULL,
+  tryout_date DATE NOT NULL,
+  received_on DATE NOT NULL,
+  submitted_by VARCHAR(150) NOT NULL,
+  received_from VARCHAR(100) NOT NULL,
+  model_application VARCHAR(255) NOT NULL,
+  purpose ENUM('New', 'Modification', 'Validation', 'Problem Solving') NOT NULL DEFAULT 'New',
+  tryout_qty INT NOT NULL DEFAULT 1,
+  observation TEXT NOT NULL,
+  validation_report VARCHAR(255) NULL,
+  validation_attachments JSON NULL,
+  result VARCHAR(100) NOT NULL DEFAULT 'OK',
+  deviation_days INT NULL,
+  deviation_start_date DATE NULL,
+  deviation_close_date DATE NULL,
+  approved_attachments JSON NULL,
+  approved_by VARCHAR(150) NULL,
+  approval_date DATE NULL,
+  overall_status VARCHAR(50) NOT NULL DEFAULT 'Open',
+  remarks TEXT NULL,
+  created_by_id INT NULL,
+  created_by_name VARCHAR(150) NULL,
+  created_by_email VARCHAR(150) NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uniq_tryout_no (tryout_no),
+  INDEX idx_tryout_date (tryout_date),
+  INDEX idx_tryout_dept (received_from),
+  INDEX idx_tryout_purpose (purpose),
+  INDEX idx_tryout_result (result)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ==============================================================================
 -- INITIAL SEED DATA
 -- ==============================================================================
 

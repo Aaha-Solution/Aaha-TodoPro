@@ -2,10 +2,14 @@ import { createSlice } from '@reduxjs/toolkit';
 
 const initialState = {
   trials: [],
-  pilotBatches: [],
   dashboardStats: {
-    activeTrials: 14,
-    pendingApprovals: 6,
+    totalTrials: 0,
+    okCount: 0,
+    ngCount: 0,
+    conditionalCount: 0,
+    totalQty: 0,
+    firstTimeRightRate: 0,
+    recentTrials: [],
   },
   loading: false,
 };
