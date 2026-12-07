@@ -47,7 +47,11 @@ export const getNextTryoutNo = async (req, res) => {
       }
       nextTryoutNo = `TRY-${max + 1}`;
     }
-    return successResponse(res, { nextTryoutNo }, 'Next Tryout Reference No calculated');
+    return successResponse(
+      res,
+      { nextReqNo: nextTryoutNo, nextTryoutNo },
+      'Next Tryout Reference No calculated'
+    );
   } catch (err) {
     return errorResponse(res, err.message, 500);
   }

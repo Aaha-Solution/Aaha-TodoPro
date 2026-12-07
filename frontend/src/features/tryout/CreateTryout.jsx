@@ -165,12 +165,7 @@ const CreateTryout = () => {
     const fetchNextId = async () => {
       const nextNo = await tryOutService.getNextTryoutNo();
       if (active && nextNo) {
-        setFormData((prev) => {
-          if (!prev.tryout_no || prev.tryout_no === 'TRY-1') {
-            return { ...prev, tryout_no: nextNo };
-          }
-          return prev;
-        });
+        setFormData((prev) => ({ ...prev, tryout_no: nextNo }));
       }
     };
     fetchNextId();
@@ -495,24 +490,14 @@ const CreateTryout = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div id="field-tryout_no" className="min-w-0">
                 <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
-                  Tryout ID / Reference No. <span className="text-red-500">*</span>
+                  Tryout ID / Ref No. (Auto-Generated) <span className="text-red-500">*</span>
                 </label>
                 <input
                   type="text"
-                  placeholder="e.g. TRY-1"
+                  readOnly
                   value={formData.tryout_no}
-                  onChange={(e) => {
-                    setFormData({ ...formData, tryout_no: e.target.value.replace(/^\s+/, '') });
-                    clearError('tryout_no');
-                  }}
-                  className={`${inputClass(errors.tryout_no)} font-semibold`}
+                  className="w-full h-[38px] px-3 bg-slate-100 border border-slate-200 rounded-[10px] text-xs font-mono font-bold text-slate-700 focus:outline-none cursor-not-allowed select-none"
                 />
-                <span className="text-[10px] text-slate-400 mt-1 block">
-                  Unique identification (auto-generated or custom)
-                </span>
-                {errors.tryout_no && (
-                  <p className="text-[11px] text-rose-500 font-semibold mt-1">* {errors.tryout_no}</p>
-                )}
               </div>
 
               <div id="field-tryout_date" className="min-w-0">

@@ -24,6 +24,7 @@ router.get('/attachments/:id', getBinaryAttachment);
 router.get('/attachments/file/:filename', getBinaryAttachmentByFilename);
 
 // Sequential ID & Dashboard
+router.get('/next-req-no', getNextTryoutNo);
 router.get('/next-id', getNextTryoutNo);
 router.get('/dashboard', getDashboardStats);
 

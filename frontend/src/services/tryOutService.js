@@ -38,8 +38,14 @@ const getUserParams = () => {
 export const tryOutService = {
   getNextTryoutNo: async () => {
     try {
-      const res = await api.get('/tryout-status/next-id');
-      return res.data?.data?.nextTryoutNo || res.data?.nextTryoutNo || 'TRY-1';
+      const res = await api.get('/tryout-status/next-req-no');
+      return (
+        res.data?.data?.nextReqNo ||
+        res.data?.data?.nextTryoutNo ||
+        res.data?.nextReqNo ||
+        res.data?.nextTryoutNo ||
+        'TRY-1'
+      );
     } catch {
       let max = 0;
       for (const t of localTryoutsStore) {
