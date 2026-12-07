@@ -29,9 +29,14 @@ const Notification = () => {
   const isMobile = screenWidth < 768;
 
   const isIhlr = location.pathname.startsWith('/ihlr');
-  const tabMode = isIhlr ? 'ihlr' : 'process-audit';
+  const isTryOut = location.pathname.startsWith('/tryout-status');
+  const tabMode = isTryOut ? 'tryout-status' : isIhlr ? 'ihlr' : 'process-audit';
 
   const fetchLiveNotifications = async () => {
+    if (isTryOut) {
+      dispatch(setNotifications([]));
+      return;
+    }
     try {
       const activeUser = user || storage.getUser();
       // Get live data specifically for the current active tab
@@ -71,6 +76,10 @@ const Notification = () => {
 
   const handleItemClick = (item) => {
     setOpen(false);
+    if (isTryOut) {
+      navigate('/tryout-status/all-tryouts');
+      return;
+    }
     navigate(isIhlr ? '/ihlr/notifications' : '/process-audit/notifications');
   };
 
@@ -127,15 +136,17 @@ const Notification = () => {
           <div className="px-4 pb-2.5 flex items-center justify-between border-b border-slate-100">
             <div>
               <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
-                <span>{isIhlr ? 'IHLR Alerts' : 'Audit Alerts'}</span>
+                <span>{isTryOut ? 'Tryout Alerts' : isIhlr ? 'IHLR Alerts' : 'Audit Alerts'}</span>
                 <span
                   className={`text-[9px] font-mono px-1.5 py-0.2 rounded-full font-bold ${
-                    isIhlr
-                      ? 'bg-indigo-50 text-indigo-700 border border-indigo-200'
-                      : 'bg-blue-50 text-blue-700 border border-blue-200'
+                    isTryOut
+                      ? 'bg-purple-50 text-purple-700 border border-purple-200'
+                      : isIhlr
+                        ? 'bg-indigo-50 text-indigo-700 border border-indigo-200'
+                        : 'bg-blue-50 text-blue-700 border border-blue-200'
                   }`}
                 >
-                  {isIhlr ? 'IHLR' : 'PROCESS AUDIT'}
+                  {isTryOut ? 'TRYOUT' : isIhlr ? 'IHLR' : 'PROCESS AUDIT'}
                 </span>
               </h4>
               <p className="text-[11px] text-slate-500">
@@ -219,18 +230,20 @@ const Notification = () => {
             )}
           </div>
 
-          <div className="px-4 pt-2.5 mt-1 border-t border-slate-100 text-center">
-            <button
-              onClick={() => {
-                setOpen(false);
-                navigate(isIhlr ? '/ihlr/notifications' : '/process-audit/notifications');
-              }}
-              className="text-xs font-bold text-blue-600 hover:text-blue-700 cursor-pointer inline-flex items-center gap-1"
-            >
-              <span>View All Notifications</span>
-              <ExternalLink className="w-3 h-3" />
-            </button>
-          </div>
+          {!isTryOut && (
+            <div className="px-4 pt-2.5 mt-1 border-t border-slate-100 text-center">
+              <button
+                onClick={() => {
+                  setOpen(false);
+                  navigate(isIhlr ? '/ihlr/notifications' : '/process-audit/notifications');
+                }}
+                className="text-xs font-bold text-blue-600 hover:text-blue-700 cursor-pointer inline-flex items-center gap-1"
+              >
+                <span>View All Notifications</span>
+                <ExternalLink className="w-3 h-3" />
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>

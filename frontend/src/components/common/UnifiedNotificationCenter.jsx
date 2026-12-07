@@ -36,7 +36,13 @@ const UnifiedNotificationCenter = ({ tab: forcedTab }) => {
   const dispatch = useDispatch();
   const { user } = useAuth();
 
-  const tabMode = forcedTab || (location.pathname.startsWith('/ihlr') ? 'ihlr' : 'process-audit');
+  const tabMode =
+    forcedTab ||
+    (location.pathname.startsWith('/tryout-status')
+      ? 'tryout-status'
+      : location.pathname.startsWith('/ihlr')
+        ? 'ihlr'
+        : 'process-audit');
   const isIhlr = tabMode === 'ihlr';
 
   const [notifications, setNotifications] = useState([]);

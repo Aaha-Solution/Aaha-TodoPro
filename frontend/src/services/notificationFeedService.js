@@ -782,9 +782,10 @@ export const fetchProcessAuditNotificationsFeed = async (user) => {
 };
 
 /**
- * Universal feed getter based on tab name: 'ihlr' | 'process-audit'
+ * Universal feed getter based on tab name: 'ihlr' | 'process-audit' | 'tryout-status'
  */
 export const fetchNotificationsForTab = async (tab, user) => {
+  if (tab === 'tryout-status') return [];
   return tab === 'ihlr'
     ? fetchIhlrNotificationsFeed(user)
     : fetchProcessAuditNotificationsFeed(user);
@@ -804,6 +805,7 @@ export const markNotificationReadForTab = async (tab, notifId, rawId, isRead = t
   const idToMark = notifId;
   if (!idToMark) return;
 
+  if (tab === 'tryout-status') return;
   if (tab === 'ihlr') {
     return isRead
       ? ihlrService.markNotificationAsRead(idToMark).catch(() => {})
@@ -835,6 +837,7 @@ export const markAllNotificationsReadForTab = async (tab, userName, user = null,
   if (Array.isArray(allIds) && allIds.length > 0) {
     allIds.forEach((id) => setReadOverride(tab, resolvedUser, id, true));
   }
+  if (tab === 'tryout-status') return;
   return tab === 'ihlr'
     ? ihlrService.markAllNotificationsAsRead(payload).catch(() => {})
     : processAuditService.markAllNotificationsAsRead(payload).catch(() => {});
