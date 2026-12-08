@@ -10,6 +10,9 @@ import {
   AlertCircle,
   CheckCircle2,
   FileText,
+  FileSpreadsheet,
+  File as FileIcon,
+  Image as ImageIcon,
   ShieldCheck,
 } from 'lucide-react';
 import { tryOutService } from '../../services/tryOutService';
@@ -20,6 +23,13 @@ import AttachmentPreviewModal from '../../components/common/AttachmentPreviewMod
 import { getFileMeta } from '../../components/common/attachmentUtils';
 import { DEPARTMENTS } from '../../utils/constants';
 import { getTodayDateInput } from '../../utils/dateUtils';
+
+const FILE_ICON_MAP = {
+  Image: ImageIcon,
+  FileText,
+  FileSpreadsheet,
+  File: FileIcon,
+};
 
 const PURPOSE_OPTIONS = ['New', 'Modification', 'Validation', 'Problem Solving'];
 const OVERALL_STATUS_OPTIONS = [
@@ -433,6 +443,62 @@ const CreateTryout = () => {
     }
   };
 
+  const renderAttachmentGrid = (items, setter, keyPrefix) => {
+    if (!items || items.length === 0) return null;
+    return (
+      <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        {items.map((file, idx) => {
+          const meta = getFileMeta(file.type, file.name);
+          const IconComponent = FILE_ICON_MAP[meta.iconName] || FileIcon;
+          return (
+            <div
+              key={`${keyPrefix}-${file.name}-${idx}`}
+              onClick={() => setPreviewAttachment(file)}
+              className="flex items-center justify-between p-3 bg-white border border-slate-200 rounded-xl shadow-2xs hover:border-purple-400 transition cursor-pointer group"
+              title="Click to preview file"
+            >
+              <div className="flex items-center gap-2.5 min-w-0 pr-2">
+                {file.isImage && file.url ? (
+                  <div className="w-8 h-8 rounded-lg overflow-hidden shrink-0 border border-slate-200 bg-slate-50">
+                    <img src={file.url} alt={file.name} className="w-full h-full object-cover" />
+                  </div>
+                ) : (
+                  <div className={`w-8 h-8 rounded-lg shrink-0 border flex items-center justify-center ${meta.badgeBg}`}>
+                    <IconComponent className="w-4 h-4" />
+                  </div>
+                )}
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-slate-800 truncate group-hover:text-purple-600">
+                    {file.name}
+                  </p>
+                  <p className="text-[10px] text-slate-400">
+                    {file.type} • {file.size}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-1 shrink-0">
+                <span className="p-1.5 rounded-lg text-slate-400 group-hover:text-purple-600">
+                  <Eye className="w-3.5 h-3.5" />
+                </span>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    removeAttachment(idx, setter);
+                  }}
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+                  title="Remove file"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    );
+  };
+
   const inputClass = (hasError) =>
     `w-full h-[38px] px-3 border rounded-[10px] text-xs font-medium outline-none transition ${
       hasError
@@ -765,58 +831,7 @@ const CreateTryout = () => {
               </p>
             </label>
 
-            {attachments.length > 0 && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                {attachments.map((file, idx) => {
-                  const meta = getFileMeta(file.type, file.name);
-                  const IconComponent = meta.icon;
-                  return (
-                    <div
-                      key={`${file.name}-${idx}`}
-                      onClick={() => setPreviewAttachment(file)}
-                      className="flex items-center justify-between p-3 bg-white border border-slate-200 rounded-xl shadow-2xs hover:border-purple-400 transition cursor-pointer group"
-                      title="Click to preview file"
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0 pr-2">
-                        {file.isImage && file.url ? (
-                          <div className="w-8 h-8 rounded-lg overflow-hidden shrink-0 border border-slate-200 bg-slate-50">
-                            <img src={file.url} alt={file.name} className="w-full h-full object-cover" />
-                          </div>
-                        ) : (
-                          <div className={`w-8 h-8 rounded-lg shrink-0 border flex items-center justify-center ${meta.badgeBg}`}>
-                            <IconComponent className="w-4 h-4" />
-                          </div>
-                        )}
-                        <div className="min-w-0">
-                          <p className="text-xs font-semibold text-slate-800 truncate group-hover:text-purple-600">
-                            {file.name}
-                          </p>
-                          <p className="text-[10px] text-slate-400">
-                            {file.type} • {file.size}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-1 shrink-0">
-                        <span className="p-1.5 rounded-lg text-slate-400 group-hover:text-purple-600">
-                          <Eye className="w-3.5 h-3.5" />
-                        </span>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            removeAttachment(idx);
-                          }}
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
-                          title="Remove file"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
+            {renderAttachmentGrid(attachments, setAttachments, 'validation')}
           </div>
         </div>
 
@@ -1060,58 +1075,7 @@ const CreateTryout = () => {
                 </p>
               </label>
 
-              {approvedAttachments.length > 0 && (
-                <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                  {approvedAttachments.map((file, idx) => {
-                    const meta = getFileMeta(file.type, file.name);
-                    const IconComponent = meta.icon;
-                    return (
-                      <div
-                        key={`approved-${file.name}-${idx}`}
-                        onClick={() => setPreviewAttachment(file)}
-                        className="flex items-center justify-between p-3 bg-white border border-slate-200 rounded-xl shadow-2xs hover:border-purple-400 transition cursor-pointer group"
-                        title="Click to preview file"
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0 pr-2">
-                          {file.isImage && file.url ? (
-                            <div className="w-8 h-8 rounded-lg overflow-hidden shrink-0 border border-slate-200 bg-slate-50">
-                              <img src={file.url} alt={file.name} className="w-full h-full object-cover" />
-                            </div>
-                          ) : (
-                            <div className={`w-8 h-8 rounded-lg shrink-0 border flex items-center justify-center ${meta.badgeBg}`}>
-                              <IconComponent className="w-4 h-4" />
-                            </div>
-                          )}
-                          <div className="min-w-0">
-                            <p className="text-xs font-semibold text-slate-800 truncate group-hover:text-purple-600">
-                              {file.name}
-                            </p>
-                            <p className="text-[10px] text-slate-400">
-                              {file.type} • {file.size}
-                            </p>
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-1 shrink-0">
-                          <span className="p-1.5 rounded-lg text-slate-400 group-hover:text-purple-600">
-                            <Eye className="w-3.5 h-3.5" />
-                          </span>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              removeAttachment(idx, setApprovedAttachments);
-                            }}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
-                            title="Remove file"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
+              {renderAttachmentGrid(approvedAttachments, setApprovedAttachments, 'approved')}
             </div>
 
             <div className="min-w-0">
