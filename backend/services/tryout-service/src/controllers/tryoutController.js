@@ -114,67 +114,65 @@ export const getTrialRunById = async (req, res) => {
   }
 };
 
-export const createTrialRun = async (req, res) => {
-  try {
-    const body = req.body || {};
+const buildValidatedTrialPayload = (body = {}, user = null) => {
+  const tryoutDate = toDateStr(body.tryout_date);
+  const receivedOn = toDateStr(body.received_on);
+  const submittedBy = String(body.submitted_by || user?.name || '').trim();
+  const receivedFrom = String(body.received_from || '').trim().toUpperCase();
+  const modelApplication = String(body.model_application || '').trim();
+  const purpose = String(body.purpose || '').trim();
+  const tryoutQty = Number(body.tryout_qty);
+  const observation = String(body.observation || '').trim();
+  const validationReport = String(body.validation_report || '').trim();
+  const validationAttachments = Array.isArray(body.validation_attachments) ? body.validation_attachments : [];
+  const result = normalizeResult(body.result);
+  const approvedAttachments = Array.isArray(body.approved_attachments) ? body.approved_attachments : [];
+  const approvedBy = String(body.approved_by || '').trim();
+  const approvalDate = toDateStr(body.approval_date);
+  const overallStatusRaw = String(body.overall_status || 'Open').trim();
+  const overallStatus = VALID_OVERALL_STATUSES.includes(overallStatusRaw) ? overallStatusRaw : 'Open';
+  const remarks = String(body.remarks || '').trim();
 
-    const tryoutDate = toDateStr(body.tryout_date);
-    const receivedOn = toDateStr(body.received_on);
-    const submittedBy = String(body.submitted_by || req.user?.name || '').trim();
-    const receivedFrom = String(body.received_from || '').trim().toUpperCase();
-    const modelApplication = String(body.model_application || '').trim();
-    const purpose = String(body.purpose || '').trim();
-    const tryoutQty = Number(body.tryout_qty);
-    const observation = String(body.observation || '').trim();
-    const validationReport = String(body.validation_report || '').trim();
-    const validationAttachments = Array.isArray(body.validation_attachments) ? body.validation_attachments : [];
-    const result = normalizeResult(body.result);
-    const approvedAttachments = Array.isArray(body.approved_attachments) ? body.approved_attachments : [];
-    const approvedBy = String(body.approved_by || '').trim();
-    const approvalDate = toDateStr(body.approval_date);
-    const overallStatusRaw = String(body.overall_status || 'Open').trim();
-    const overallStatus = VALID_OVERALL_STATUSES.includes(overallStatusRaw) ? overallStatusRaw : 'Open';
-    const remarks = String(body.remarks || '').trim();
+  if (!tryoutDate) return { error: 'Date of Tryout is required' };
+  if (!receivedOn) return { error: 'Tryout Received On date is required' };
+  if (!submittedBy) return { error: 'Submitted By is required' };
+  if (!receivedFrom) return { error: 'Received From department is required' };
+  if (!modelApplication) return { error: 'Model / Application is required' };
+  if (!VALID_PURPOSES.includes(purpose)) {
+    return { error: `Purpose must be one of: ${VALID_PURPOSES.join(', ')}` };
+  }
+  if (!Number.isFinite(tryoutQty) || tryoutQty <= 0) {
+    return { error: 'Tryout Quantity must be greater than 0' };
+  }
+  if (!observation) return { error: 'Observation is required' };
+  if (!result) return { error: 'Result is required' };
 
-    if (!tryoutDate) return errorResponse(res, 'Date of Tryout is required', 400);
-    if (!receivedOn) return errorResponse(res, 'Tryout Received On date is required', 400);
-    if (!submittedBy) return errorResponse(res, 'Submitted By is required', 400);
-    if (!receivedFrom) return errorResponse(res, 'Received From department is required', 400);
-    if (!modelApplication) return errorResponse(res, 'Model / Application is required', 400);
-    if (!VALID_PURPOSES.includes(purpose)) {
-      return errorResponse(res, `Purpose must be one of: ${VALID_PURPOSES.join(', ')}`, 400);
+  let deviationDays = null;
+  let deviationStartDate = null;
+  let deviationCloseDate = null;
+
+  if (result === 'Conditional OK') {
+    deviationStartDate = toDateStr(body.deviation_start_date);
+    deviationCloseDate = toDateStr(body.deviation_close_date);
+    if (!deviationStartDate || !deviationCloseDate) {
+      return { error: 'Deviation Start Date and Close Date are required for Conditional OK' };
     }
-    if (!Number.isFinite(tryoutQty) || tryoutQty <= 0) {
-      return errorResponse(res, 'Tryout Quantity must be greater than 0', 400);
+    if (deviationCloseDate < deviationStartDate) {
+      return { error: 'Deviation Close Date cannot be earlier than Start Date' };
     }
-    if (!observation) return errorResponse(res, 'Observation is required', 400);
-    if (!result) return errorResponse(res, 'Result is required', 400);
-
-    let deviationDays = null;
-    let deviationStartDate = null;
-    let deviationCloseDate = null;
-
-    if (result === 'Conditional OK') {
-      deviationStartDate = toDateStr(body.deviation_start_date);
-      deviationCloseDate = toDateStr(body.deviation_close_date);
-      if (!deviationStartDate || !deviationCloseDate) {
-        return errorResponse(res, 'Deviation Start Date and Close Date are required for Conditional OK', 400);
-      }
-      if (deviationCloseDate < deviationStartDate) {
-        return errorResponse(res, 'Deviation Close Date cannot be earlier than Start Date', 400);
-      }
-      if (body.deviation_days !== undefined && body.deviation_days !== null && body.deviation_days !== '') {
-        deviationDays = Number(body.deviation_days);
-      } else {
-        const diffMs = new Date(deviationCloseDate) - new Date(deviationStartDate);
-        deviationDays = Math.max(1, Math.round(diffMs / 86400000));
-      }
-      if (!Number.isFinite(deviationDays) || deviationDays < 0) {
-        return errorResponse(res, 'Deviation days must be a valid non-negative number', 400);
-      }
+    if (body.deviation_days !== undefined && body.deviation_days !== null && body.deviation_days !== '') {
+      deviationDays = Number(body.deviation_days);
+    } else {
+      const diffMs = new Date(deviationCloseDate) - new Date(deviationStartDate);
+      deviationDays = Math.max(1, Math.round(diffMs / 86400000));
     }
+    if (!Number.isFinite(deviationDays) || deviationDays < 0) {
+      return { error: 'Deviation days must be a valid non-negative number' };
+    }
+  }
 
-    const payload = {
+  return {
+    payload: {
       tryout_no: String(body.tryout_no || '').trim(),
       tryout_date: tryoutDate,
       received_on: receivedOn,
@@ -195,10 +193,17 @@ export const createTrialRun = async (req, res) => {
       approval_date: approvalDate || null,
       overall_status: overallStatus,
       remarks: remarks || null,
-      created_by_id: req.user?.id || body.created_by_id || null,
-      created_by_name: req.user?.name || submittedBy,
-      created_by_email: req.user?.email || body.created_by_email || null,
-    };
+      created_by_id: user?.id || body.created_by_id || null,
+      created_by_name: user?.name || submittedBy,
+      created_by_email: user?.email || body.created_by_email || null,
+    },
+  };
+};
+
+export const createTrialRun = async (req, res) => {
+  try {
+    const { payload, error } = buildValidatedTrialPayload(req.body || {}, req.user);
+    if (error) return errorResponse(res, error, 400);
 
     let created = null;
     try {
@@ -222,6 +227,41 @@ export const createTrialRun = async (req, res) => {
     return successResponse(res, created, 'Tryout created successfully', 201);
   } catch (err) {
     return errorResponse(res, err.message || 'Failed to create tryout', 500);
+  }
+};
+
+export const updateTrialRun = async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    if (!id) return errorResponse(res, 'Valid tryout ID is required', 400);
+
+    const { payload, error } = buildValidatedTrialPayload(req.body || {}, req.user);
+    if (error) return errorResponse(res, error, 400);
+
+    let updated = null;
+    try {
+      updated = await TryoutTrial.update(id, payload);
+    } catch (dbErr) {
+      console.warn('[Tryout Service] DB update failed, checking fallback:', dbErr.message);
+    }
+
+    if (!updated) {
+      const idx = fallbackTrials.findIndex((t) => Number(t.id) === id);
+      if (idx === -1) {
+        return errorResponse(res, 'Tryout record not found', 404);
+      }
+      updated = {
+        ...fallbackTrials[idx],
+        ...payload,
+        tryout_no: fallbackTrials[idx].tryout_no,
+        updated_at: new Date().toISOString(),
+      };
+      fallbackTrials[idx] = updated;
+    }
+
+    return successResponse(res, updated, 'Tryout updated successfully');
+  } catch (err) {
+    return errorResponse(res, err.message || 'Failed to update tryout', 500);
   }
 };
 

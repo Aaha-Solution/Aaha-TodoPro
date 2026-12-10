@@ -4,17 +4,17 @@ import {
   Plus,
   Search,
   RefreshCw,
-  Paperclip,
   RotateCcw,
-  Trash2,
+  Pencil,
   AlertCircle,
+  Eye,
 } from 'lucide-react';
 import { tryOutService } from '../../services/tryOutService';
 import { formatDateDDMMYYYY } from '../../utils/dateUtils';
 import { DEPARTMENTS } from '../../utils/constants';
-import { useModal } from '../../context/ModalContext';
 import { useAuth } from '../../hooks/useAuth';
-import AttachmentPreviewModal from '../../components/common/AttachmentPreviewModal';
+import AttachmentThumbnail from '../../components/common/AttachmentThumbnail';
+import TryoutDetailsModal from './TryoutDetailsModal';
 
 const PURPOSE_OPTIONS = ['New', 'Modification', 'Validation', 'Problem Solving'];
 const RESULT_OPTIONS = ['OK', 'NG', 'Conditional OK'];
@@ -23,7 +23,6 @@ const OVERALL_STATUS_OPTIONS = ['Open', 'Validation', 'Pending Approval', 'Appro
 const AllTryouts = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { confirm, success, error: modalError } = useModal();
 
   const [trials, setTrials] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -32,7 +31,8 @@ const AllTryouts = () => {
   const [resultFilter, setResultFilter] = useState('All');
   const [statusFilter, setStatusFilter] = useState('All');
   const [deptFilter, setDeptFilter] = useState('All');
-  const [previewAttachment, setPreviewAttachment] = useState(null);
+  const [selectedTrial, setSelectedTrial] = useState(null);
+  const [modalInitialEdit, setModalInitialEdit] = useState(false);
 
   const isAdmin =
     user?.role?.toUpperCase() === 'ADMIN' ||
@@ -77,25 +77,6 @@ const AllTryouts = () => {
       return matchesSearch && matchesPurpose && matchesResult && matchesStatus && matchesDept;
     });
   }, [trials, search, purposeFilter, resultFilter, statusFilter, deptFilter]);
-
-  const handleDelete = async (trial) => {
-    const ok = await confirm({
-      title: 'Delete Tryout Record',
-      message: `Are you sure you want to delete tryout ${trial.tryout_no}?`,
-      confirmText: 'Delete',
-      cancelText: 'Cancel',
-      isDestructive: true,
-      type: 'warning',
-    });
-    if (!ok) return;
-    try {
-      await tryOutService.deleteTrialRun(trial.id);
-      setTrials((prev) => prev.filter((item) => item.id !== trial.id));
-      await success(`Tryout ${trial.tryout_no} deleted.`);
-    } catch (err) {
-      modalError(err.response?.data?.message || err.message || 'Failed to delete tryout');
-    }
-  };
 
   const getResultBadge = (result) => {
     if (result === 'OK') return 'bg-emerald-50 text-emerald-700 border-emerald-200';
@@ -233,26 +214,26 @@ const AllTryouts = () => {
                 <th className="py-3 px-3 whitespace-nowrap">PURPOSE</th>
                 <th className="py-3 px-3 text-center whitespace-nowrap">QTY</th>
                 <th className="py-3 px-3 min-w-[160px]">OBSERVATION</th>
-                <th className="py-3 px-3 whitespace-nowrap">VALIDATION REPORT</th>
+                <th className="py-3 px-3 text-center whitespace-nowrap">VALIDATION REPORT</th>
                 <th className="py-3 px-3 text-center whitespace-nowrap">RESULT</th>
-                <th className="py-3 px-3 whitespace-nowrap">APPROVED ATTACHMENT</th>
+                <th className="py-3 px-3 text-center whitespace-nowrap">APPROVED ATTACHMENT</th>
                 <th className="py-3 px-3 whitespace-nowrap">APPROVED BY / DATE</th>
                 <th className="py-3 px-3 text-center whitespace-nowrap">OVERALL STATUS</th>
                 <th className="py-3 px-3 min-w-[140px]">REMARKS</th>
-                {isAdmin && <th className="py-3 px-3 text-right whitespace-nowrap">ACTION</th>}
+                <th className="py-3 px-3 text-right whitespace-nowrap"></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {loading ? (
                 <tr>
-                  <td colSpan={isAdmin ? 17 : 16} className="py-12 text-center text-slate-400">
+                  <td colSpan={17} className="py-12 text-center text-slate-400">
                     <RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2 text-purple-600" />
                     Loading tryout records...
                   </td>
                 </tr>
               ) : filteredTrials.length === 0 ? (
                 <tr>
-                  <td colSpan={isAdmin ? 17 : 16} className="py-12 text-center text-slate-400">
+                  <td colSpan={17} className="py-12 text-center text-slate-400">
                     <AlertCircle className="w-7 h-7 mx-auto mb-2 text-slate-300" />
                     <p className="font-semibold text-slate-600">No tryout records found</p>
                   </td>
@@ -293,30 +274,21 @@ const AllTryouts = () => {
                           {t.observation || '—'}
                         </div>
                       </td>
-                      <td className="py-3 px-3">
-                        <div className="space-y-1">
+                      <td className="py-3 px-3 text-center align-middle">
+                        <div className="flex flex-col items-center justify-center gap-1">
                           {t.validation_report && (
-                            <div className="font-medium text-slate-700">{t.validation_report}</div>
-                          )}
-                          {files.length > 0 && (
-                            <div className="flex flex-wrap gap-1">
-                              {files.map((f, fIdx) => (
-                                <button
-                                  key={fIdx}
-                                  type="button"
-                                  onClick={() => setPreviewAttachment(f)}
-                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 text-[10px] font-semibold cursor-pointer"
-                                  title={`Preview ${f.name || 'file'}`}
-                                >
-                                  <Paperclip className="w-2.5 h-2.5" />
-                                  <span className="truncate max-w-[100px]">{f.name || 'Report'}</span>
-                                </button>
-                              ))}
+                            <div
+                              className="font-medium text-slate-700 truncate max-w-[130px]"
+                              title={t.validation_report}
+                            >
+                              {t.validation_report}
                             </div>
                           )}
-                          {!t.validation_report && files.length === 0 && (
-                            <span className="text-slate-400">—</span>
-                          )}
+                          {files.length > 0 ? (
+                            <AttachmentThumbnail rawAttachment={files} />
+                          ) : !t.validation_report ? (
+                            <span className="text-slate-300 font-mono text-xs select-none">—</span>
+                          ) : null}
                         </div>
                       </td>
                       <td className="py-3 px-3 text-center whitespace-nowrap">
@@ -339,25 +311,10 @@ const AllTryouts = () => {
                           </div>
                         )}
                       </td>
-                      <td className="py-3 px-3">
-                        {approvedFiles.length > 0 ? (
-                          <div className="flex flex-wrap gap-1">
-                            {approvedFiles.map((f, fIdx) => (
-                              <button
-                                key={fIdx}
-                                type="button"
-                                onClick={() => setPreviewAttachment(f)}
-                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[10px] font-semibold cursor-pointer"
-                                title={`Preview ${f.name || 'approved document'}`}
-                              >
-                                <Paperclip className="w-2.5 h-2.5" />
-                                <span className="truncate max-w-[100px]">{f.name || 'Approved Doc'}</span>
-                              </button>
-                            ))}
-                          </div>
-                        ) : (
-                          <span className="text-slate-400">—</span>
-                        )}
+                      <td className="py-3 px-3 text-center align-middle">
+                        <div className="flex items-center justify-center">
+                          <AttachmentThumbnail rawAttachment={approvedFiles} />
+                        </div>
                       </td>
                       <td className="py-3 px-3 whitespace-nowrap text-slate-700">
                         <div className="font-medium text-slate-800">{t.approved_by || '—'}</div>
@@ -377,18 +334,43 @@ const AllTryouts = () => {
                           {t.remarks || '—'}
                         </div>
                       </td>
-                      {isAdmin && (
-                        <td className="py-3 px-3 text-right">
+                      <td className="py-3 px-3 text-right whitespace-nowrap">
+                        <div className="flex items-center justify-end gap-1">
                           <button
                             type="button"
-                            onClick={() => handleDelete(t)}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
-                            title="Delete Tryout"
+                            onClick={() => {
+                              setSelectedTrial(t);
+                              setModalInitialEdit(false);
+                            }}
+                            className="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50 transition cursor-pointer"
+                            title="View Complete Report"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            <Eye className="w-4 h-4" />
                           </button>
-                        </td>
-                      )}
+                          {isAdmin && (() => {
+                            const isRowClosed = String(t.overall_status || '').trim().toUpperCase() === 'CLOSED';
+                            return (
+                              <button
+                                type="button"
+                                disabled={isRowClosed}
+                                onClick={() => {
+                                  if (isRowClosed) return;
+                                  setSelectedTrial(t);
+                                  setModalInitialEdit(true);
+                                }}
+                                className={`p-1.5 rounded-lg transition ${
+                                  isRowClosed
+                                    ? 'text-slate-300 hover:bg-transparent cursor-not-allowed select-none opacity-50'
+                                    : 'text-amber-600 hover:bg-amber-50 cursor-pointer'
+                                }`}
+                                title={isRowClosed ? 'Tryout is closed. Editing is disabled.' : 'Edit Tryout (Admin Only)'}
+                              >
+                                <Pencil className="w-3.5 h-3.5" />
+                              </button>
+                            );
+                          })()}
+                        </div>
+                      </td>
                     </tr>
                   );
                 })
@@ -398,10 +380,20 @@ const AllTryouts = () => {
         </div>
       </div>
 
-      <AttachmentPreviewModal
-        isOpen={Boolean(previewAttachment)}
-        attachment={previewAttachment}
-        onClose={() => setPreviewAttachment(null)}
+      <TryoutDetailsModal
+        isOpen={Boolean(selectedTrial)}
+        trial={selectedTrial}
+        initialEditMode={modalInitialEdit}
+        onClose={() => {
+          setSelectedTrial(null);
+          setModalInitialEdit(false);
+        }}
+        onUpdated={(updatedTrial) => {
+          setTrials((prev) =>
+            prev.map((item) => (item.id === updatedTrial.id ? updatedTrial : item))
+          );
+          setSelectedTrial(updatedTrial);
+        }}
       />
     </div>
   );

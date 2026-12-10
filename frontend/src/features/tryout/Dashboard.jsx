@@ -9,12 +9,20 @@ import {
   Layers,
   Package,
   ArrowRight,
+  Eye,
+  Pencil,
 } from 'lucide-react';
 import { tryOutService } from '../../services/tryOutService';
 import { formatDateDDMMYYYY } from '../../utils/dateUtils';
+import { useAuth } from '../../hooks/useAuth';
+import TryoutDetailsModal from './TryoutDetailsModal';
 
 const TryoutDashboard = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const isAdmin =
+    user?.role?.toUpperCase() === 'ADMIN' ||
+    (user?.department || '').trim().toUpperCase() === 'QAD';
   const [stats, setStats] = useState({
     totalTrials: 0,
     okCount: 0,
@@ -24,20 +32,23 @@ const TryoutDashboard = () => {
     firstTimeRightRate: 0,
     recentTrials: [],
   });
+  const [selectedTrial, setSelectedTrial] = useState(null);
+  const [modalInitialEdit, setModalInitialEdit] = useState(false);
+
+  const loadDashboard = async () => {
+    const data = await tryOutService.getDashboardStats();
+    setStats({
+      totalTrials: data.totalTrials ?? data.activeTrials ?? 0,
+      okCount: data.okCount ?? 0,
+      ngCount: data.ngCount ?? 0,
+      conditionalCount: data.conditionalCount ?? 0,
+      totalQty: data.totalQty ?? 0,
+      firstTimeRightRate: data.firstTimeRightRate ?? 0,
+      recentTrials: Array.isArray(data.recentTrials) ? data.recentTrials : [],
+    });
+  };
 
   useEffect(() => {
-    const loadDashboard = async () => {
-      const data = await tryOutService.getDashboardStats();
-      setStats({
-        totalTrials: data.totalTrials ?? data.activeTrials ?? 0,
-        okCount: data.okCount ?? 0,
-        ngCount: data.ngCount ?? 0,
-        conditionalCount: data.conditionalCount ?? 0,
-        totalQty: data.totalQty ?? 0,
-        firstTimeRightRate: data.firstTimeRightRate ?? 0,
-        recentTrials: Array.isArray(data.recentTrials) ? data.recentTrials : [],
-      });
-    };
     loadDashboard();
   }, []);
 
@@ -167,12 +178,13 @@ const TryoutDashboard = () => {
                 <th className="py-3 px-4">Purpose</th>
                 <th className="py-3 px-4 text-center">Qty</th>
                 <th className="py-3 px-4 text-center">Result</th>
+                <th className="py-3 px-4 text-right"></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {stats.recentTrials.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-10 text-center text-slate-400">
+                  <td colSpan={9} className="py-10 text-center text-slate-400">
                     No tryouts recorded yet. Click <strong>Create Tryout</strong> to log your first trial.
                   </td>
                 </tr>
@@ -201,6 +213,43 @@ const TryoutDashboard = () => {
                         {t.result || '—'}
                       </span>
                     </td>
+                    <td className="py-3 px-4 text-right whitespace-nowrap">
+                      <div className="flex items-center justify-end gap-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedTrial(t);
+                            setModalInitialEdit(false);
+                          }}
+                          className="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50 transition cursor-pointer"
+                          title="View Complete Report"
+                        >
+                          <Eye className="w-4 h-4" />
+                        </button>
+                        {isAdmin && (() => {
+                          const isRowClosed = String(t.overall_status || '').trim().toUpperCase() === 'CLOSED';
+                          return (
+                            <button
+                              type="button"
+                              disabled={isRowClosed}
+                              onClick={() => {
+                                if (isRowClosed) return;
+                                setSelectedTrial(t);
+                                setModalInitialEdit(true);
+                              }}
+                              className={`p-1.5 rounded-lg transition ${
+                                isRowClosed
+                                  ? 'text-slate-300 hover:bg-transparent cursor-not-allowed select-none opacity-50'
+                                  : 'text-amber-600 hover:bg-amber-50 cursor-pointer'
+                              }`}
+                              title={isRowClosed ? 'Tryout is closed. Editing is disabled.' : 'Edit Tryout (Admin Only)'}
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                            </button>
+                          );
+                        })()}
+                      </div>
+                    </td>
                   </tr>
                 ))
               )}
@@ -208,6 +257,19 @@ const TryoutDashboard = () => {
           </table>
         </div>
       </div>
+
+      <TryoutDetailsModal
+        isOpen={Boolean(selectedTrial)}
+        trial={selectedTrial}
+        initialEditMode={modalInitialEdit}
+        onClose={() => {
+          setSelectedTrial(null);
+          setModalInitialEdit(false);
+        }}
+        onUpdated={() => {
+          loadDashboard();
+        }}
+      />
     </div>
   );
 };

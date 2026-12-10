@@ -200,6 +200,66 @@ export const TryoutTrial = {
     }
   },
 
+  update: async (id, data) => {
+    if (!pool) return null;
+    try {
+      await ensureTable();
+      const attachmentsJson = JSON.stringify(Array.isArray(data.validation_attachments) ? data.validation_attachments : []);
+      const approvedAttachmentsJson = JSON.stringify(Array.isArray(data.approved_attachments) ? data.approved_attachments : []);
+
+      await pool.query(
+        `UPDATE tryout_trials SET
+          tryout_date = ?,
+          received_on = ?,
+          submitted_by = ?,
+          received_from = ?,
+          model_application = ?,
+          purpose = ?,
+          tryout_qty = ?,
+          observation = ?,
+          validation_report = ?,
+          validation_attachments = ?,
+          result = ?,
+          deviation_days = ?,
+          deviation_start_date = ?,
+          deviation_close_date = ?,
+          approved_attachments = ?,
+          approved_by = ?,
+          approval_date = ?,
+          overall_status = ?,
+          remarks = ?
+        WHERE id = ?`,
+        [
+          data.tryout_date,
+          data.received_on,
+          data.submitted_by,
+          data.received_from,
+          data.model_application,
+          data.purpose,
+          Number(data.tryout_qty) || 1,
+          data.observation,
+          data.validation_report || null,
+          attachmentsJson,
+          data.result,
+          data.result === 'Conditional OK' ? (data.deviation_days !== null && data.deviation_days !== '' ? Number(data.deviation_days) : null) : null,
+          data.result === 'Conditional OK' ? (data.deviation_start_date || null) : null,
+          data.result === 'Conditional OK' ? (data.deviation_close_date || null) : null,
+          approvedAttachmentsJson,
+          data.approved_by || null,
+          data.approval_date || null,
+          data.overall_status || 'Open',
+          data.remarks || null,
+          id,
+        ]
+      );
+
+      return await TryoutTrial.getById(id);
+    } catch (err) {
+      console.warn('[TryoutTrial Model] update error:', err.message);
+      throw err;
+    }
+  },
+
   delete: async (id) => {
     if (!pool) return null;
     try {

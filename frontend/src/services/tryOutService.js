@@ -98,6 +98,27 @@ export const tryOutService = {
     }
   },
 
+  updateTrialRun: async (id, payload) => {
+    try {
+      const res = await api.put(`/tryout-status/trials/${id}`, payload);
+      return res.data?.data || res.data;
+    } catch (err) {
+      if (err.response) {
+        throw err;
+      }
+      const idx = localTryoutsStore.findIndex((t) => Number(t.id) === Number(id));
+      if (idx !== -1) {
+        localTryoutsStore[idx] = {
+          ...localTryoutsStore[idx],
+          ...payload,
+          updated_at: new Date().toISOString(),
+        };
+        return localTryoutsStore[idx];
+      }
+      return { id, ...payload };
+    }
+  },
+
   deleteTrialRun: async (id) => {
     try {
       const res = await api.delete(`/tryout-status/trials/${id}`);

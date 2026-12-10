@@ -5,6 +5,7 @@ import {
   getTrialRuns,
   getTrialRunById,
   createTrialRun,
+  updateTrialRun,
   deleteTrialRun,
   uploadAttachments,
   getBinaryAttachment,
@@ -32,6 +33,7 @@ router.get('/dashboard', getDashboardStats);
 router.get('/trials', getTrialRuns);
 router.get('/trials/:id', getTrialRunById);
 router.post('/trials', createTrialRun);
+router.put('/trials/:id', updateTrialRun);
 router.delete('/trials/:id', deleteTrialRun);
 
 export default router;
