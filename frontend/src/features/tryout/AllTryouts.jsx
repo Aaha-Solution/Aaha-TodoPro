@@ -213,12 +213,9 @@ const AllTryouts = () => {
                 <th className="py-3 px-3 whitespace-nowrap">MODEL / APPLICATION</th>
                 <th className="py-3 px-3 whitespace-nowrap">PURPOSE</th>
                 <th className="py-3 px-3 text-center whitespace-nowrap">QTY</th>
-                <th className="py-3 px-3 min-w-[160px]">OBSERVATION</th>
                 <th className="py-3 px-3 text-center whitespace-nowrap">VALIDATION REPORT</th>
                 <th className="py-3 px-3 text-center whitespace-nowrap">RESULT</th>
                 <th className="py-3 px-3 text-center whitespace-nowrap">APPROVED ATTACHMENT</th>
-                <th className="py-3 px-3 whitespace-nowrap">APPROVED BY / DATE</th>
-                <th className="py-3 px-3 text-center whitespace-nowrap">OVERALL STATUS</th>
                 <th className="py-3 px-3 min-w-[140px]">REMARKS</th>
                 <th className="py-3 px-3 text-right whitespace-nowrap"></th>
               </tr>
@@ -226,14 +223,14 @@ const AllTryouts = () => {
             <tbody className="divide-y divide-slate-100">
               {loading ? (
                 <tr>
-                  <td colSpan={17} className="py-12 text-center text-slate-400">
+                  <td colSpan={14} className="py-12 text-center text-slate-400">
                     <RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2 text-purple-600" />
                     Loading tryout records...
                   </td>
                 </tr>
               ) : filteredTrials.length === 0 ? (
                 <tr>
-                  <td colSpan={17} className="py-12 text-center text-slate-400">
+                  <td colSpan={14} className="py-12 text-center text-slate-400">
                     <AlertCircle className="w-7 h-7 mx-auto mb-2 text-slate-300" />
                     <p className="font-semibold text-slate-600">No tryout records found</p>
                   </td>
@@ -269,11 +266,6 @@ const AllTryouts = () => {
                       <td className="py-3 px-3 text-center font-semibold text-slate-800">
                         {t.tryout_qty ?? '—'}
                       </td>
-                      <td className="py-3 px-3 text-slate-700 max-w-[220px]">
-                        <div className="line-clamp-2" title={t.observation}>
-                          {t.observation || '—'}
-                        </div>
-                      </td>
                       <td className="py-3 px-3 text-center align-middle">
                         <div className="flex items-center justify-center">
                           <AttachmentThumbnail rawAttachment={files} />
@@ -303,19 +295,6 @@ const AllTryouts = () => {
                         <div className="flex items-center justify-center">
                           <AttachmentThumbnail rawAttachment={approvedFiles} />
                         </div>
-                      </td>
-                      <td className="py-3 px-3 whitespace-nowrap text-slate-700">
-                        <div className="font-medium text-slate-800">{t.approved_by || '—'}</div>
-                        {t.approval_date && (
-                          <div className="text-[10px] text-slate-500">
-                            {formatDateDDMMYYYY(t.approval_date)}
-                          </div>
-                        )}
-                      </td>
-                      <td className="py-3 px-3 text-center whitespace-nowrap">
-                        <span className="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
-                          {t.overall_status || 'Open'}
-                        </span>
                       </td>
                       <td className="py-3 px-3 text-slate-700 max-w-[200px]">
                         <div className="line-clamp-2" title={t.remarks || ''}>

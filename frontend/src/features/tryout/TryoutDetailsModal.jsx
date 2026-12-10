@@ -62,6 +62,9 @@ const calcDaysBetween = (startIso, endIso) => {
 
 const toIsoDate = (val) => (val ? parseDateToYYYYMMDD(val) : '');
 
+const FieldError = ({ error }) =>
+  error ? <p className="text-[11px] text-rose-500 font-semibold mt-1">* {error}</p> : null;
+
 const TryoutDetailsModal = ({
   isOpen,
   trial,
@@ -190,6 +193,11 @@ const TryoutDetailsModal = ({
       });
     if (valid.length > 0) {
       setter((prev) => [...prev, ...valid]);
+      setEditErrors((prev) => ({
+        ...prev,
+        ...(setter === setNewValidationFiles ? { validation_attachments: false } : {}),
+        ...(setter === setNewApprovedFiles ? { approved_attachments: false } : {}),
+      }));
     }
   };
 
@@ -209,8 +217,6 @@ const TryoutDetailsModal = ({
 
   const handleSaveEdit = async () => {
     const errs = {};
-    if (!editData.tryout_date) errs.tryout_date = 'Date of Tryout is required';
-    if (!editData.received_on) errs.received_on = 'Received On date is required';
     if (!String(editData.submitted_by || '').trim()) errs.submitted_by = 'Submitted By is required';
     if (!editData.received_from) errs.received_from = 'Department is required';
     if (!String(editData.model_application || '').trim()) {
@@ -220,6 +226,13 @@ const TryoutDetailsModal = ({
     const qty = Number(editData.tryout_qty);
     if (!Number.isFinite(qty) || qty <= 0) errs.tryout_qty = 'Quantity must be > 0';
     if (!String(editData.observation || '').trim()) errs.observation = 'Observation is required';
+    if (!String(editData.validation_report || '').trim()) {
+      errs.validation_report = 'Validation Report Reference is required';
+    }
+    if (editValidationFiles.length + newValidationFiles.length === 0) {
+      errs.validation_attachments =
+        'Validation Report attachment is mandatory. Please upload at least one file.';
+    }
     if (!String(editData.result || '').trim()) errs.result = 'Result is required';
 
     const cond = String(editData.result || '').trim().toLowerCase() === 'conditional ok';
@@ -239,10 +252,30 @@ const TryoutDetailsModal = ({
       }
     }
 
+    if (!String(editData.approved_by || '').trim()) {
+      errs.approved_by = 'Approved By is required';
+    }
+    if (!editData.approval_date) {
+      errs.approval_date = 'Approval Date is required';
+    }
+    if (!String(editData.overall_status || '').trim()) {
+      errs.overall_status = 'Overall Status is required';
+    }
+    if (editApprovedFiles.length + newApprovedFiles.length === 0) {
+      errs.approved_attachments =
+        'Approved Tryout attachment is mandatory. Please upload at least one file.';
+    }
+    if (!String(editData.remarks || '').trim()) {
+      errs.remarks = 'Remarks are required';
+    }
+
     if (Object.keys(errs).length > 0) {
       setEditErrors(errs);
+      modalError('Please fill in all mandatory fields indicated in red.');
       return;
     }
+
+    setEditErrors({});
 
     setIsSaving(true);
     try {
@@ -274,8 +307,8 @@ const TryoutDetailsModal = ({
 
       const payload = {
         tryout_no: activeTrial.tryout_no,
-        tryout_date: editData.tryout_date,
-        received_on: editData.received_on,
+        tryout_date: toIsoDate(activeTrial.tryout_date) || editData.tryout_date,
+        received_on: toIsoDate(activeTrial.received_on) || editData.received_on,
         submitted_by: editData.submitted_by.trim(),
         received_from: editData.received_from,
         model_application: editData.model_application.trim(),
@@ -510,34 +543,30 @@ const TryoutDetailsModal = ({
                     />
                   </div>
                   <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-                    <span className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-                      Date of Tryout *
+                    <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                      Date of Tryout
                     </span>
-                    <DateInput
-                      value={editData.tryout_date}
-                      onChange={(e) => {
-                        setEditData({ ...editData, tryout_date: e.target.value });
-                        setEditErrors({ ...editErrors, tryout_date: false });
-                      }}
-                      className={inputClass(editErrors.tryout_date)}
+                    <input
+                      type="text"
+                      readOnly
+                      value={formatDateDDMMYYYY(activeTrial.tryout_date) || '—'}
+                      className="w-full h-[36px] px-2.5 bg-slate-100 border border-slate-200 rounded-lg font-mono font-semibold text-slate-500 cursor-not-allowed text-xs"
+                    />
+                  </div>
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                    <span className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                      Tryout Received On
+                    </span>
+                    <input
+                      type="text"
+                      readOnly
+                      value={formatDateDDMMYYYY(activeTrial.received_on) || '—'}
+                      className="w-full h-[36px] px-2.5 bg-slate-100 border border-slate-200 rounded-lg font-mono font-semibold text-slate-500 cursor-not-allowed text-xs"
                     />
                   </div>
                   <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
                     <span className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-                      Tryout Received On *
-                    </span>
-                    <DateInput
-                      value={editData.received_on}
-                      onChange={(e) => {
-                        setEditData({ ...editData, received_on: e.target.value });
-                        setEditErrors({ ...editErrors, received_on: false });
-                      }}
-                      className={inputClass(editErrors.received_on)}
-                    />
-                  </div>
-                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-                    <span className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-                      Submitted By *
+                      Submitted By <span className="text-red-500">*</span>
                     </span>
                     <input
                       type="text"
@@ -548,10 +577,11 @@ const TryoutDetailsModal = ({
                       }}
                       className={inputClass(editErrors.submitted_by)}
                     />
+                    <FieldError error={editErrors.submitted_by} />
                   </div>
                   <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
                     <span className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-                      Received From (Dept) *
+                      Received From (Dept) <span className="text-red-500">*</span>
                     </span>
                     <select
                       value={editData.received_from}
@@ -568,10 +598,11 @@ const TryoutDetailsModal = ({
                         </option>
                       ))}
                     </select>
+                    <FieldError error={editErrors.received_from} />
                   </div>
                   <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
                     <span className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-                      Model / Application *
+                      Model / Application <span className="text-red-500">*</span>
                     </span>
                     <input
                       type="text"
@@ -582,10 +613,11 @@ const TryoutDetailsModal = ({
                       }}
                       className={inputClass(editErrors.model_application)}
                     />
+                    <FieldError error={editErrors.model_application} />
                   </div>
                   <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
                     <span className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-                      Purpose *
+                      Purpose <span className="text-red-500">*</span>
                     </span>
                     <select
                       value={editData.purpose}
@@ -601,10 +633,11 @@ const TryoutDetailsModal = ({
                         </option>
                       ))}
                     </select>
+                    <FieldError error={editErrors.purpose} />
                   </div>
                   <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
                     <span className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-                      Tryout Quantity *
+                      Tryout Quantity <span className="text-red-500">*</span>
                     </span>
                     <input
                       type="number"
@@ -616,6 +649,7 @@ const TryoutDetailsModal = ({
                       }}
                       className={inputClass(editErrors.tryout_qty)}
                     />
+                    <FieldError error={editErrors.tryout_qty} />
                   </div>
                 </div>
               ) : (
@@ -692,22 +726,27 @@ const TryoutDetailsModal = ({
             <div className="space-y-2 pt-2 border-t border-slate-100">
               <div className="flex items-center gap-2 text-blue-600 text-xs font-bold uppercase tracking-wider">
                 <MessageSquare className="w-4 h-4 shrink-0" />
-                <span>2. Observation</span>
+                <span>
+                  2. Observation {isEditMode && <span className="text-red-500">*</span>}
+                </span>
               </div>
               {isEditMode ? (
-                <textarea
-                  rows={3}
-                  value={editData.observation}
-                  onChange={(e) => {
-                    setEditData({ ...editData, observation: e.target.value });
-                    setEditErrors({ ...editErrors, observation: false });
-                  }}
-                  className={`w-full p-3 border rounded-xl text-xs outline-none ${
-                    editErrors.observation
-                      ? 'border-rose-400 bg-rose-50/30'
-                      : 'border-slate-200 focus:border-purple-500'
-                  }`}
-                />
+                <div>
+                  <textarea
+                    rows={3}
+                    value={editData.observation}
+                    onChange={(e) => {
+                      setEditData({ ...editData, observation: e.target.value });
+                      setEditErrors({ ...editErrors, observation: false });
+                    }}
+                    className={`w-full p-3 border rounded-xl text-xs outline-none ${
+                      editErrors.observation
+                        ? 'border-rose-400 bg-rose-50/30'
+                        : 'border-slate-200 focus:border-purple-500'
+                    }`}
+                  />
+                  <FieldError error={editErrors.observation} />
+                </div>
               ) : (
                 <div className="p-3.5 sm:p-4 rounded-xl bg-slate-50/70 border border-slate-200/80 text-xs text-slate-800 leading-relaxed whitespace-pre-wrap break-words">
                   {activeTrial.observation || (
@@ -729,21 +768,23 @@ const TryoutDetailsModal = ({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                     <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
                       <span className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-                        Validation Report Reference
+                        Validation Report Reference <span className="text-red-500">*</span>
                       </span>
                       <input
                         type="text"
                         value={editData.validation_report}
-                        onChange={(e) =>
-                          setEditData({ ...editData, validation_report: e.target.value })
-                        }
-                        className={inputClass(false)}
-                        placeholder="Optional report reference"
+                        onChange={(e) => {
+                          setEditData({ ...editData, validation_report: e.target.value });
+                          setEditErrors({ ...editErrors, validation_report: false });
+                        }}
+                        className={inputClass(editErrors.validation_report)}
+                        placeholder="Enter validation report reference"
                       />
+                      <FieldError error={editErrors.validation_report} />
                     </div>
                     <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
                       <span className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-                        Result *
+                        Result <span className="text-red-500">*</span>
                       </span>
                       <input
                         type="text"
@@ -767,6 +808,7 @@ const TryoutDetailsModal = ({
                         className={inputClass(editErrors.result)}
                         placeholder="Enter result (e.g. OK, NG, Conditional OK)"
                       />
+                      <FieldError error={editErrors.result} />
                     </div>
                   </div>
 
@@ -779,7 +821,7 @@ const TryoutDetailsModal = ({
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                         <div>
                           <span className="block text-[10px] font-bold text-amber-800 uppercase mb-1">
-                            Start Date *
+                            Start Date <span className="text-red-500">*</span>
                           </span>
                           <DateInput
                             value={editData.deviation_start_date}
@@ -788,10 +830,11 @@ const TryoutDetailsModal = ({
                             }
                             className={inputClass(editErrors.deviation_start_date)}
                           />
+                          <FieldError error={editErrors.deviation_start_date} />
                         </div>
                         <div>
                           <span className="block text-[10px] font-bold text-amber-800 uppercase mb-1">
-                            Close Date *
+                            Close Date <span className="text-red-500">*</span>
                           </span>
                           <DateInput
                             value={editData.deviation_close_date}
@@ -801,10 +844,11 @@ const TryoutDetailsModal = ({
                             }
                             className={inputClass(editErrors.deviation_close_date)}
                           />
+                          <FieldError error={editErrors.deviation_close_date} />
                         </div>
                         <div>
                           <span className="block text-[10px] font-bold text-amber-800 uppercase mb-1">
-                            Deviations (Days) *
+                            Deviations (Days) <span className="text-red-500">*</span>
                           </span>
                           <input
                             type="number"
@@ -816,6 +860,7 @@ const TryoutDetailsModal = ({
                             }}
                             className={inputClass(editErrors.deviation_days)}
                           />
+                          <FieldError error={editErrors.deviation_days} />
                         </div>
                       </div>
                     </div>
@@ -824,9 +869,15 @@ const TryoutDetailsModal = ({
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="text-[11px] font-bold text-slate-600 uppercase tracking-wider">
-                        Validation Report Attachment(s)
+                        Validation Report Attachment(s) <span className="text-red-500">*</span>
                       </span>
-                      <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 text-xs font-semibold cursor-pointer">
+                      <label
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold cursor-pointer ${
+                          editErrors.validation_attachments
+                            ? 'bg-rose-50 text-rose-700 border-rose-300'
+                            : 'bg-purple-50 hover:bg-purple-100 text-purple-700 border-purple-200'
+                        }`}
+                      >
                         <UploadCloud className="w-3.5 h-3.5" />
                         <span>Add File(s)</span>
                         <input
@@ -854,6 +905,7 @@ const TryoutDetailsModal = ({
                         setNewValidationFiles((prev) => prev.filter((_, i) => i !== idx))
                       }
                     />
+                    <FieldError error={editErrors.validation_attachments} />
                   </div>
                 </>
               ) : (
@@ -958,39 +1010,44 @@ const TryoutDetailsModal = ({
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                     <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
                       <span className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-                        Approved By
+                        Approved By <span className="text-red-500">*</span>
                       </span>
                       <input
                         type="text"
                         value={editData.approved_by}
-                        onChange={(e) =>
-                          setEditData({ ...editData, approved_by: e.target.value })
-                        }
-                        className={inputClass(false)}
+                        onChange={(e) => {
+                          setEditData({ ...editData, approved_by: e.target.value });
+                          setEditErrors({ ...editErrors, approved_by: false });
+                        }}
+                        className={inputClass(editErrors.approved_by)}
                       />
+                      <FieldError error={editErrors.approved_by} />
                     </div>
                     <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
                       <span className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-                        Approval Date
+                        Approval Date <span className="text-red-500">*</span>
                       </span>
                       <DateInput
                         value={editData.approval_date}
-                        onChange={(e) =>
-                          setEditData({ ...editData, approval_date: e.target.value })
-                        }
-                        className={inputClass(false)}
+                        onChange={(e) => {
+                          setEditData({ ...editData, approval_date: e.target.value });
+                          setEditErrors({ ...editErrors, approval_date: false });
+                        }}
+                        className={inputClass(editErrors.approval_date)}
                       />
+                      <FieldError error={editErrors.approval_date} />
                     </div>
                     <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
                       <span className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-                        Overall Status
+                        Overall Status <span className="text-red-500">*</span>
                       </span>
                       <select
                         value={editData.overall_status}
-                        onChange={(e) =>
-                          setEditData({ ...editData, overall_status: e.target.value })
-                        }
-                        className={`${inputClass(false)} cursor-pointer`}
+                        onChange={(e) => {
+                          setEditData({ ...editData, overall_status: e.target.value });
+                          setEditErrors({ ...editErrors, overall_status: false });
+                        }}
+                        className={`${inputClass(editErrors.overall_status)} cursor-pointer`}
                       >
                         {OVERALL_STATUS_OPTIONS.map((s) => (
                           <option key={s} value={s}>
@@ -998,15 +1055,22 @@ const TryoutDetailsModal = ({
                           </option>
                         ))}
                       </select>
+                      <FieldError error={editErrors.overall_status} />
                     </div>
                   </div>
 
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="text-[11px] font-bold text-slate-600 uppercase tracking-wider">
-                        Approved Tryout Attachment(s)
+                        Approved Tryout Attachment(s) <span className="text-red-500">*</span>
                       </span>
-                      <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold cursor-pointer">
+                      <label
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold cursor-pointer ${
+                          editErrors.approved_attachments
+                            ? 'bg-rose-50 text-rose-700 border-rose-300'
+                            : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200'
+                        }`}
+                      >
                         <UploadCloud className="w-3.5 h-3.5" />
                         <span>Add File(s)</span>
                         <input
@@ -1034,18 +1098,27 @@ const TryoutDetailsModal = ({
                         setNewApprovedFiles((prev) => prev.filter((_, i) => i !== idx))
                       }
                     />
+                    <FieldError error={editErrors.approved_attachments} />
                   </div>
 
                   <div className="space-y-1">
                     <span className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-                      Remarks
+                      Remarks <span className="text-red-500">*</span>
                     </span>
                     <textarea
                       rows={2}
                       value={editData.remarks}
-                      onChange={(e) => setEditData({ ...editData, remarks: e.target.value })}
-                      className="w-full p-3 border border-slate-200 rounded-xl text-xs outline-none focus:border-purple-500"
+                      onChange={(e) => {
+                        setEditData({ ...editData, remarks: e.target.value });
+                        setEditErrors({ ...editErrors, remarks: false });
+                      }}
+                      className={`w-full p-3 border rounded-xl text-xs outline-none ${
+                        editErrors.remarks
+                          ? 'border-rose-400 bg-rose-50/30'
+                          : 'border-slate-200 focus:border-purple-500'
+                      }`}
                     />
+                    <FieldError error={editErrors.remarks} />
                   </div>
                 </>
               ) : (
