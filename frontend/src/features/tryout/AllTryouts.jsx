@@ -275,20 +275,8 @@ const AllTryouts = () => {
                         </div>
                       </td>
                       <td className="py-3 px-3 text-center align-middle">
-                        <div className="flex flex-col items-center justify-center gap-1">
-                          {t.validation_report && (
-                            <div
-                              className="font-medium text-slate-700 truncate max-w-[130px]"
-                              title={t.validation_report}
-                            >
-                              {t.validation_report}
-                            </div>
-                          )}
-                          {files.length > 0 ? (
-                            <AttachmentThumbnail rawAttachment={files} />
-                          ) : !t.validation_report ? (
-                            <span className="text-slate-300 font-mono text-xs select-none">—</span>
-                          ) : null}
+                        <div className="flex items-center justify-center">
+                          <AttachmentThumbnail rawAttachment={files} />
                         </div>
                       </td>
                       <td className="py-3 px-3 text-center whitespace-nowrap">
